@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQUIB</title>
+<style>
+  :root{
+    --void:#0a0c11; --void2:#0b0e14;
+    --line:#222b36; --hair:rgba(255,255,255,.04);
+    --txt:#aebac8; --bright:#eef3f8; --dim:#7d8c9a; --muted:#52606f;
+    --signal:#3ce1ff; --accent-hot:#ffb43e; --accent-ember:#ff5f24; --hot-white:#fff7e6;
+    --signal-deep:color-mix(in srgb, var(--signal) 60%, #07131b);
+    --mono:'SF Mono',ui-monospace,'JetBrains Mono','Cascadia Code','Roboto Mono',Menlo,Consolas,monospace;
+    --display:ui-sans-serif,system-ui,'Helvetica Neue','Arial Black',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(130% 90% at 50% 8%, #11161f 0%, var(--void) 52%, var(--void2) 100%);
+    color:var(--txt); font-family:var(--mono); line-height:1.5; -webkit-font-smoothing:antialiased;
+    min-height:100%; display:flex; flex-direction:column; overflow-x:hidden;
+  }
+  body::before{content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:linear-gradient(var(--hair) 1px,transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px);
+    background-size:52px 52px; opacity:.55;
+    -webkit-mask-image:radial-gradient(120% 90% at 50% 35%,#000 25%,transparent 80%);
+    mask-image:radial-gradient(120% 90% at 50% 35%,#000 25%,transparent 80%);}
+  body::after{content:""; position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0,rgba(0,0,0,.14) 1px,transparent 2px,transparent 4px);
+    opacity:.3; animation:scan 10s linear infinite;}
+  @keyframes scan{from{background-position:0 0}to{background-position:0 100px}}
+
+  .top{position:relative; z-index:3; display:flex; align-items:center; justify-content:space-between;
+    padding:20px 26px; gap:14px}
+  .top .lock{display:flex; align-items:center; gap:10px}
+  .top .glyph{width:26px; height:26px; border:1px solid var(--signal-deep); display:grid; place-items:center;
+    background:#0c1219; box-shadow:0 0 12px color-mix(in srgb,var(--signal) 16%,transparent) inset}
+  .top .glyph svg{width:15px; height:15px} .top .glyph path{stroke:var(--signal); fill:color-mix(in srgb,var(--signal) 12%,transparent)}
+  .top .lock b{color:var(--bright); letter-spacing:.34em; font-size:12px; font-weight:600}
+  .top .tag{display:flex; align-items:center; gap:8px; font-size:10px; letter-spacing:.28em; color:var(--muted); text-transform:uppercase}
+  .top .tag .dot{width:7px; height:7px; border-radius:50%; background:var(--accent-hot); box-shadow:0 0 8px var(--accent-hot); animation:blink 1.4s steps(2) infinite}
+  @keyframes blink{50%{opacity:.3}}
+
+  main{position:relative; z-index:2; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:20px 26px 60px}
+  .stage{position:relative; display:grid; place-items:center; width:260px; height:240px; margin-bottom:6px}
+  .stage .halo{position:absolute; width:84%; aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle, color-mix(in srgb,var(--accent-hot) 12%,transparent), transparent 62%);
+    filter:blur(10px); opacity:.4; animation:breathe 6s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.3; transform:scale(.96)}50%{opacity:.6; transform:scale(1.04)}}
+  body.firing .stage .halo{background:radial-gradient(circle, color-mix(in srgb,var(--accent-ember) 55%,transparent), color-mix(in srgb,var(--accent-hot) 22%,transparent) 40%, transparent 66%); opacity:1; transform:scale(1.18); animation:none}
+  #squib{width:200px; height:auto; overflow:visible; cursor:pointer}
+
+  .wordmark{font-family:var(--display); font-weight:800; font-size:clamp(72px,18vw,168px); line-height:.84;
+    letter-spacing:-.05em; color:var(--bright); position:relative; transition:text-shadow .3s,color .3s}
+  body.firing .wordmark{color:#fff; text-shadow:0 0 46px color-mix(in srgb,var(--accent-ember) 70%,transparent),0 0 16px color-mix(in srgb,var(--accent-hot) 60%,transparent)}
+
+  .pron{margin-top:18px; font-size:12px; letter-spacing:.18em; color:var(--muted)}
+  .pron .ph{color:var(--signal)}
+  .define{margin-top:14px; font-size:clamp(16px,2.6vw,22px); color:var(--bright); max-width:22ch; line-height:1.45; font-weight:500}
+  .define .c{color:var(--accent-hot)}
+
+  .capture{margin-top:40px; width:min(420px,100%)}
+  .field{display:flex; gap:0; border:1px solid var(--line); background:rgba(8,11,16,.6); transition:.2s}
+  .field:focus-within{border-color:var(--signal); box-shadow:0 0 0 1px var(--signal) inset}
+  .field.err{border-color:var(--accent-ember); animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .field input{flex:1; font-family:var(--mono); font-size:14px; color:var(--bright); background:transparent; border:0; padding:14px 16px; letter-spacing:.18em}
+  .field input::placeholder{color:#46566699; letter-spacing:.1em}
+  .field input:focus{outline:none}
+  .field button{font-family:var(--mono); font-size:12px; letter-spacing:.18em; text-transform:uppercase; cursor:pointer;
+    padding:0 22px; background:#0d131b; color:var(--accent-hot); border:0; border-left:1px solid var(--line); transition:.18s; white-space:nowrap}
+  .field button:hover{background:color-mix(in srgb,var(--accent-ember) 16%,#0d131b); color:var(--bright)}
+  .field button::before{content:"▸ "}
+  .micro{margin-top:12px; font-size:11px; letter-spacing:.08em; color:var(--muted)}
+
+  .done{display:none; width:min(420px,100%); margin-top:40px; border:1px solid var(--signal-deep);
+    background:color-mix(in srgb,var(--signal) 6%,rgba(8,11,16,.6)); padding:20px 22px; text-align:left}
+  .done .ok{font-size:13px; letter-spacing:.06em; color:var(--bright)}
+  .done .ok b{color:var(--signal)}
+  .done .id{margin-top:8px; font-size:11px; letter-spacing:.16em; color:var(--muted)}
+  .done .id span{color:var(--accent-hot)}
+
+  footer{position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+    padding:20px 26px; font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted)}
+  footer .field-note{color:var(--signal-deep)}
+
+  #flash{position:fixed; inset:0; z-index:40; pointer-events:none; opacity:0;
+    background:radial-gradient(circle at 50% 42%, color-mix(in srgb,var(--accent-hot) 85%,transparent), color-mix(in srgb,var(--accent-ember) 40%,transparent) 28%, transparent 58%)}
+  #flash.go{animation:flash .6s ease-out}
+  @keyframes flash{0%{opacity:0}12%{opacity:.85}100%{opacity:0}}
+
+  .squib-core{transform-origin:180px 244px; animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.8}50%{opacity:1}}
+  .coreglow{opacity:.34; transition:opacity .3s}
+  .visor{opacity:.55}
+  .chargering{opacity:.4; animation:spin 14s linear infinite; transform-origin:180px 196px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .leadwire{opacity:.45 !important}
+  .bw line{opacity:.5}
+  body.firing .coreglow{opacity:1}
+  body.firing .squib-core{animation:flare .55s ease-out; fill:var(--hot-white)}
+  @keyframes flare{0%{opacity:1}40%{opacity:1; filter:url(#hot)}100%{opacity:.95}}
+  body.firing .spark{animation:burst .65s ease-out}
+  .spark{transform-origin:180px 244px}
+  @keyframes burst{0%{opacity:0; transform:scale(.4)}25%{opacity:1; transform:scale(1.1)}100%{opacity:0; transform:scale(1.4)}}
+  body.firing .visor{opacity:.95; fill:var(--hot-white)}
+  body.firing .bw line{opacity:1; stroke:var(--hot-white)}
+  body.firing .leadwire{opacity:1 !important; stroke:var(--accent-hot)}
+
+  @media (max-width:560px){ .stage{width:200px; height:190px} #squib{width:160px} }
+  @media (prefers-reduced-motion:reduce){
+    body::after,.stage .halo,.squib-core,.chargering,.top .tag .dot{animation:none}
+  }
+</style>
+</head>
+<body class="stealth">
+
+<div id="flash"></div>
+
+<div class="top">
+  <div class="lock">
+    <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+    <b>SQUIB</b>
+  </div>
+  <div class="tag"><span class="dot"></span><span>in stealth · v0</span></div>
+</div>
+
+<main>
+  <div class="stage">
+    <div class="halo"></div>
+    <svg id="squib" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg" aria-label="SQUIB" role="img">
+      <defs>
+        <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#0e141b"/><stop offset=".18" stop-color="#2b3744"/>
+          <stop offset=".5" stop-color="#3e4d5c"/><stop offset=".62" stop-color="#222c37"/>
+          <stop offset=".82" stop-color="#171e27"/><stop offset="1" stop-color="#0c1118"/>
+        </linearGradient>
+        <linearGradient id="steelTop" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2c3744"/><stop offset=".5" stop-color="#526474"/><stop offset="1" stop-color="#1a222c"/>
+        </linearGradient>
+        <radialGradient id="core" cx="50%" cy="42%" r="60%">
+          <stop offset="0" stop-color="var(--hot-white)"/><stop offset=".28" stop-color="var(--accent-hot)"/>
+          <stop offset=".62" stop-color="var(--accent-ember)"/><stop offset="1" stop-color="color-mix(in srgb, var(--accent-ember) 45%, #000)"/>
+        </radialGradient>
+        <radialGradient id="ring" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="transparent"/><stop offset=".7" stop-color="transparent"/>
+          <stop offset=".9" stop-color="color-mix(in srgb,var(--signal) 50%,transparent)"/><stop offset="1" stop-color="transparent"/>
+        </radialGradient>
+        <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+        <filter id="hot" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="11"/></filter>
+      </defs>
+      <ellipse class="chargering" cx="180" cy="196" rx="118" ry="118" fill="url(#ring)"/>
+      <g stroke-linecap="round" fill="none">
+        <path d="M150 352 C150 392 116 398 110 426" stroke="#384655" stroke-width="9"/>
+        <path d="M210 352 C210 392 244 398 250 426" stroke="#384655" stroke-width="9"/>
+        <path class="leadwire" d="M150 352 C150 392 116 398 110 426" stroke="var(--signal)" stroke-width="2.4"/>
+        <path class="leadwire" d="M210 352 C210 392 244 398 250 426" stroke="var(--signal)" stroke-width="2.4"/>
+        <rect x="100" y="424" width="20" height="9" rx="2" fill="#5a6b7c"/><rect x="240" y="424" width="20" height="9" rx="2" fill="#5a6b7c"/>
+      </g>
+      <rect x="110" y="120" width="140" height="240" rx="26" fill="url(#steel)" stroke="#566576" stroke-width="1"/>
+      <ellipse cx="180" cy="120" rx="70" ry="20" fill="url(#steelTop)" stroke="#5d6e7f" stroke-width="1"/>
+      <ellipse cx="180" cy="116" rx="44" ry="11" fill="#0c1219" stroke="#3a4654" stroke-width="1"/>
+      <line x1="116" y1="178" x2="244" y2="178" stroke="#0b1118" stroke-width="2"/>
+      <line x1="116" y1="300" x2="244" y2="300" stroke="#0b1118" stroke-width="2"/>
+      <g fill="#5a6b7c"><circle cx="126" cy="330" r="3"/><circle cx="234" cy="330" r="3"/><circle cx="126" cy="150" r="3"/><circle cx="234" cy="150" r="3"/></g>
+      <text x="180" y="338" text-anchor="middle" font-family="monospace" font-size="11" letter-spacing="3" fill="#6c7d8e">SQB·00</text>
+      <path d="M132 214 L168 206" stroke="#5d6e7f" stroke-width="6" stroke-linecap="round"/>
+      <path d="M228 214 L192 206" stroke="#5d6e7f" stroke-width="6" stroke-linecap="round"/>
+      <circle class="coreglow" cx="180" cy="244" r="44" fill="url(#core)" filter="url(#hot)"/>
+      <circle cx="180" cy="244" r="40" fill="#0a0e14" stroke="#465566" stroke-width="2" opacity=".9"/>
+      <circle class="squib-core" cx="180" cy="244" r="30" fill="url(#core)" filter="url(#soft)"/>
+      <circle class="squib-core" cx="180" cy="244" r="18" fill="url(#core)"/>
+      <rect class="visor" x="150" y="240" width="60" height="8" rx="4" fill="var(--signal)"/>
+      <ellipse cx="172" cy="234" rx="7" ry="4" fill="#fff" opacity=".55"/>
+      <g class="bw"><line x1="159" y1="244" x2="201" y2="244" stroke="var(--hot-white)" stroke-width="1.4"/></g>
+      <g class="spark" opacity="0" stroke-linecap="round" fill="none">
+        <path d="M180 196 l-10 -34 l16 14 l-4 -30" stroke="var(--hot-white)" stroke-width="2.2"/>
+        <path d="M232 214 l30 -16 l-14 18 l28 -6" stroke="var(--signal)" stroke-width="2"/>
+        <path d="M128 214 l-30 -16 l14 18 l-28 -6" stroke="var(--accent-hot)" stroke-width="2"/>
+        <path d="M214 286 l26 24 l-20 -4 l18 18" stroke="var(--accent-ember)" stroke-width="2.2"/>
+        <path d="M146 286 l-26 24 l20 -4 l-18 18" stroke="var(--accent-hot)" stroke-width="2"/>
+        <circle cx="180" cy="244" r="6" fill="var(--hot-white)"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="wordmark">SQUIB</div>
+
+  <div class="pron">squib &nbsp;·&nbsp; <span class="ph">/skwɪb/</span> &nbsp;·&nbsp; noun</div>
+  <div class="define">The smallest charge in the system — and the <span class="c">first to fire</span>.</div>
+
+  <div class="capture" id="capture">
+    <div class="field" id="field">
+      <input id="key" type="password" placeholder="access key" autocomplete="off" spellcheck="false" aria-label="access key" autofocus>
+      <button id="enter">Enter</button>
+    </div>
+    <div class="micro">Restricted. Network operations console. Authorized operators only.</div>
+  </div>
+
+  <div class="done" id="done">
+    <div class="ok"><b>◆ access granted.</b> &nbsp;Arming console — standby.</div>
+    <div class="id">session &nbsp;<span id="resId">SQB-ENTER</span></div>
+  </div>
+</main>
+
+<footer>
+  <div class="field-note">SQB // STEALTH</div>
+  <div>Detroit · MMXXVI</div>
+</footer>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id), body=document.body;
+  const flash=$('flash');
+
+  function fire(){
+    body.classList.add('firing');
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+    setTimeout(()=>body.classList.remove('firing'), 700);
+  }
+  function shake(){ const f=$('field'); f.classList.add('err'); setTimeout(()=>f.classList.remove('err'),420); $('key').value=''; $('key').focus(); }
+
+  async function enter(){
+    const pw=$('key').value;
+    if(!pw){ shake(); return; }
+    let ok=false;
+    try{
+      const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+      ok=r.ok;
+    }catch(e){ ok=false; }
+    if(ok){
+      fire();
+      $('capture').style.display='none';
+      $('done').style.display='block';
+      setTimeout(()=>{ location.href='/'; }, 950);
+    }else{
+      shake();
+    }
+  }
+
+  $('enter').addEventListener('click', enter);
+  $('key').addEventListener('keydown', e=>{ if(e.key==='Enter') enter(); });
+  $('squib').addEventListener('click', fire);   // tap the mark, it fires
+})();
+</script>
+</body>
+</html>

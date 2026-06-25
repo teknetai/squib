@@ -1,0 +1,33 @@
+# Squib — systemd unit for bare-metal (non-container) deployment.
+# Install:
+#   sudo cp /SOURCE/deploy/squib.service /etc/systemd/system/squib.service
+#   sudo useradd --system --no-create-home squib || true
+#   sudo chown -R squib:squib /SOURCE/data
+#   sudo systemctl daemon-reload && sudo systemctl enable --now squib
+[Unit]
+Description=Squib network monitoring
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/SOURCE
+# Adjust if `which node` differs:
+ExecStart=/usr/bin/node /SOURCE/dist/server.js
+Environment=NODE_OPTIONS=--no-warnings
+Environment=PORT=4180
+Environment=HOST=0.0.0.0
+Environment=DATA_DIR=/SOURCE/data
+# Uncomment to load config from a file instead of the lines above:
+# EnvironmentFile=/SOURCE/.env
+Restart=always
+RestartSec=3
+User=squib
+Group=squib
+# Allow ICMP without running as root:
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

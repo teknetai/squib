@@ -1,0 +1,33 @@
+# Squib — portable single-service deployment.
+#   docker compose up -d --build      # build + run
+#   docker compose logs -f            # follow logs
+#   docker compose down               # stop (named volume keeps the DB)
+services:
+  squib:
+    build: .
+    image: squib:latest
+    container_name: squib
+    restart: unless-stopped
+    ports:
+      - "4180:4180"
+    environment:
+      - PORT=4180
+      - HOST=0.0.0.0
+      - INTERVAL=5000          # poll interval (ms)
+      - FAIL_THRESHOLD=3       # consecutive misses before "down"
+      - OK_THRESHOLD=2         # consecutive replies before "recovered"
+      - LAT_THRESHOLD=120      # latency (ms) that marks "degraded"
+      - LOSS_THRESHOLD=5       # packet loss (%) that marks "degraded"
+      # Alert delivery (Slack/Teams/Discord/PagerDuty-compatible). Or set in the UI.
+      # - WEBHOOK_URL=https://hooks.slack.com/services/XXXX/YYYY/ZZZZ
+      # Access gate: when set, a stealth login page guards the whole app.
+      # - GATE_PASSWORD=change-me
+      # Demo fleet (well-known public IPs). REMOVE for a clean production start:
+      - DEMO_SEED=1
+    cap_add:
+      - NET_RAW                # required for ICMP from inside the container
+    volumes:
+      - squib-data:/SOURCE/data   # persist the SQLite DB across restarts
+
+volumes:
+  squib-data:

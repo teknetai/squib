@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+.DS_Store
+.gstack/
+data-test/
+control-panel.html
+.panel-data.txt

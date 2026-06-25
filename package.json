@@ -1,0 +1,26 @@
+{
+  "name": "squib",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Squib — ICMP network monitoring (real poller, SQLite time-series, live dashboard)",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "@types/express": "^4.17.21",
+    "@types/ws": "^8.5.13",
+    "@types/node": "^22.10.2"
+  }
+}

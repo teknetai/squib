@@ -1,0 +1,41 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start with `...`
+        2. Add a host `...`
+        3. See error
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: How are you running it?
+      placeholder: npm run dev / docker compose / systemd
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS + Node version
+      placeholder: "Debian 12, Node 24.x (or: Docker image)"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Server console output and/or browser console errors.
+      render: shell
